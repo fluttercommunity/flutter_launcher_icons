@@ -71,4 +71,34 @@ void main() {
       );
     });
   });
+
+  group('WebIconGenerator #validateRequirements', () {
+    final assetPath = path.join(Directory.current.path, 'test', 'assets');
+
+    test('should return false when required web files/folders do not exist',
+        () async {
+      final imageFile = File(path.join(assetPath, 'app_icon.png'));
+      expect(imageFile.existsSync(), isTrue);
+      // Note: the `web` directory (with manifest.json and index.html) is
+      // intentionally omitted so the requirement check must fail.
+      await d.dir('fli_test', [
+        d.file('flutter_launcher_icons.yaml', templates.fliWebConfig),
+        d.file('pubspec.yaml', templates.pubspecTemplate),
+        d.file('app_icon.png', imageFile.readAsBytesSync()),
+      ]).create();
+      final prefixPath = path.join(d.sandbox, 'fli_test');
+      final config = Config.loadConfigFromPath(
+        'flutter_launcher_icons.yaml',
+        prefixPath,
+      )!;
+      final context = IconGeneratorContext(
+        config: config,
+        prefixPath: prefixPath,
+        logger: FLILogger(false),
+      );
+      final generator = WebIconGenerator(context);
+
+      expect(generator.validateRequirements(), isFalse);
+    });
+  });
 }
